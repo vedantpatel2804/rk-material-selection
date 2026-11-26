@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e8a7d">
+<title>Material Selection</title>
+<!-- Installable app: icon, name and colours for the home screen. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RK Selection">
+<!-- Typefaces for the printed sheet. Without internet the sheet falls back to
+     Palatino / Georgia and Segoe UI, so it still prints cleanly offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --ink:#1e2422;
+    --ink-2:#4a524f;
+    --muted:#7c8380;
+    --faint:#a9afac;
+    --line:#e7e5de;
+    --line-2:#efeee9;
+    --field:#f7f6f2;
+    --field-line:#e3e1d8;
+    --paper:#ffffff;
+    --bg:#eef1f0;
+    --accent:#0e8a7d;
+    --accent-dark:#0a6b61;
+    --accent-soft:#e6f4f2;
+    --accent-line:#bfe3de;
+    --danger:#b4443f;
+    --danger-soft:#fbeeed;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button,input,select{font:inherit;color:inherit;}
+
+  /* ---------- top bar ---------- */
+  .toolbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.96);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .toolbar-in{
+    max-width:1080px;margin:0 auto;padding:10px 24px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:10px;background:var(--accent);
+    display:grid;place-items:center;color:#fff;flex:none;
+  }
+  .brand-text{min-width:0;}
+  .brand-name{
+    font-weight:800;font-size:15.5px;letter-spacing:.02em;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .brand-sub{
+    font-size:11.5px;color:var(--muted);line-height:1.3;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .brand-sub.failed{color:var(--danger);}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;
+    white-space:nowrap;flex:none;
+    transition:background .12s,border-color .12s,box-shadow .12s,transform .06s;
+  }
+  .btn:hover{background:#f7f8f7;border-color:#d6d9d6;}
+  .btn:active{transform:translateY(1px);}
+  .btn svg{flex:none;}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(14,138,125,.3);}
+  .btn-primary:hover{background:var(--accent-dark);border-color:var(--accent-dark);}
+  .btn-soft{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-dark);}
+  .btn-soft:hover{background:#d9efeb;border-color:var(--accent);}
+  .count-pill{
+    min-width:20px;height:20px;padding:0 6px;border-radius:10px;
+    background:var(--accent-soft);color:var(--accent-dark);font-size:11.5px;font-weight:700;
+    display:inline-grid;place-items:center;
+  }
+
+  /* ---------- page ---------- */
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 24px 70px;}
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:18px;
+    padding:22px 24px 24px;margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(20,40,35,.04);
+  }
+  .sec-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+  .badge{
+    width:32px;height:32px;border-radius:9px;flex:none;
+    display:grid;place-items:center;font-weight:700;font-size:14px;
+    background:var(--accent-soft);color:var(--accent-dark);border:1.5px solid var(--accent-line);
+  }
+  .sec-title{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);}
+  .sec-sub{margin-left:auto;font-size:13px;color:var(--muted);}
+
+  /* ---------- fields ---------- */
+  .grid{display:grid;gap:14px 16px;}
+  .g-project{grid-template-columns:1.3fr 1.3fr .8fr;}
+  .g-top{grid-template-columns:1.1fr .9fr 1.4fr;}
+  .g-top.named{grid-template-columns:1fr .85fr 1.1fr 1.2fr;}
+  .g-bottom{grid-template-columns:1fr .7fr 1.9fr;margin-top:14px;}
+
+  .fld{display:flex;flex-direction:column;min-width:0;}
+  .lbl{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lbl em{font-style:normal;font-weight:400;color:var(--muted);font-size:12.5px;}
+  .fld input,.fld select{
+    width:100%;min-height:46px;
+    background:var(--field);border:1px solid var(--field-line);border-radius:12px;
+    padding:11px 13px;font-size:15px;outline:none;
+    transition:border-color .12s,box-shadow .12s,background .12s;
+  }
+  .fld input::placeholder{color:var(--faint);}
+  .fld input:focus,.fld select:focus{
+    background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,138,125,.14);
+  }
+  .fld select{
+    appearance:none;-webkit-appearance:none;cursor:pointer;font-weight:600;padding-right:38px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%234a524f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;
+  }
+  .fld .sub-input{margin-top:8px;}
+  /* Design numbers are codes — always shown (and saved) in capitals. */
+  .fld input[data-f="design"]{text-transform:uppercase;}
+  .fld input[data-f="design"]::placeholder{text-transform:none;}
+  .prefix{position:relative;display:block;}
+  .prefix i{
+    position:absolute;left:13px;top:50%;transform:translateY(-50%);
+    font-style:normal;color:var(--muted);pointer-events:none;
+  }
+  .fld .prefix input{padding-left:30px;}
+  input[type=number]::-webkit-inner-spin-button{opacity:.4;}
+
+  /* ---------- rooms: each room gets its own colour (--rc) ---------- */
+  .room{
+    border:1px solid var(--line);border-left:5px solid var(--rc);border-radius:16px;
+    margin-bottom:20px;overflow:hidden;background:var(--rb);
+  }
+  .room-head{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 10px 10px 12px;background:var(--rt);
+  }
+  .room-ico{
+    width:36px;height:36px;border-radius:10px;flex:none;
+    display:grid;place-items:center;background:var(--rc);color:#fff;
+  }
+  .room-name{
+    flex:1;min-width:0;border:1px solid transparent;background:transparent;border-radius:8px;
+    font-size:17px;font-weight:800;padding:6px 8px;outline:none;color:var(--ink);
+  }
+  .room-name:hover{border-color:rgba(0,0,0,.08);background:rgba(255,255,255,.7);}
+  .room-name:focus{border-color:var(--rc);background:#fff;box-shadow:0 0 0 3px var(--rt);}
+  .room-count{
+    font-size:12px;font-weight:700;color:var(--rc);background:#fff;
+    border:1px solid var(--rt);border-radius:999px;padding:3px 10px;white-space:nowrap;
+  }
+  .entries{padding:14px 14px 2px;}
+  .entries-empty{font-size:13.5px;color:var(--muted);padding:2px 2px 14px;}
+  .add-entry{
+    margin:0 14px 14px;background:#fff;border:1.5px dashed var(--rc);color:var(--rc);
+  }
+  .add-entry:hover{background:var(--rt);border-color:var(--rc);}
+
+  /* each material is its own white card inside the room */
+  .entry{
+    background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(20,40,35,.05);transition:border-color .15s,box-shadow .15s;
+  }
+  .entry:focus-within{border-color:var(--rc);box-shadow:0 0 0 3px var(--rt);}
+  .entry-head{
+    display:flex;align-items:center;gap:10px;
+    padding:7px 8px 7px 12px;border-bottom:1px solid var(--line-2);background:#fcfcfa;
+  }
+  .entry-num{
+    width:24px;height:24px;border-radius:7px;flex:none;display:grid;place-items:center;
+    background:var(--rc);color:#fff;font-weight:700;font-size:12px;
+  }
+  .entry-title{
+    margin-right:auto;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);
+  }
+  .entry-body{padding:14px 16px 16px;}
+
+  .icon-btns{display:flex;gap:2px;flex:none;}
+  .ibtn{
+    width:32px;height:32px;border-radius:8px;border:none;background:transparent;color:var(--muted);
+    display:grid;place-items:center;cursor:pointer;transition:background .12s,color .12s;
+  }
+  .ibtn:hover{background:rgba(0,0,0,.06);color:var(--ink);}
+  .ibtn.danger:hover{background:var(--danger-soft);color:var(--danger);}
+  .ibtn:disabled{opacity:.28;cursor:default;background:transparent;color:var(--muted);}
+
+  .empty{
+    border:1.5px dashed var(--accent-line);border-radius:16px;padding:28px 18px;text-align:center;
+    color:var(--muted);font-size:14px;margin-bottom:18px;background:#fcfdfc;
+  }
+  .empty-title{font-weight:700;color:var(--ink-2);margin-bottom:4px;font-size:15px;}
+
+  /* ---------- add room menu ---------- */
+  .add-room{position:relative;display:inline-block;}
+  .room-menu{
+    position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:min(440px,86vw);
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;
+    box-shadow:0 14px 40px rgba(20,40,35,.18);
+  }
+  .room-menu[hidden]{display:none;}
+  .menu-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+  .chip{
+    border:1px solid var(--field-line);background:var(--field);border-radius:999px;
+    padding:8px 13px;font-size:14px;cursor:pointer;transition:all .12s;
+  }
+  .chip:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark);}
+  .custom-row{display:flex;gap:8px;}
+  .custom-row input{
+    flex:1;min-width:0;background:var(--field);border:1px solid var(--field-line);border-radius:10px;
+    padding:10px 12px;font-size:15px;outline:none;
+  }
+  .custom-row input:focus{background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,138,125,.14);}
+
+  .footnote{font-size:12px;color:var(--muted);text-align:center;margin-top:4px;line-height:1.6;padding:0 8px;}
+
+  /* ---------- my selections ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:50;background:rgba(18,28,25,.42);
+    display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 16px;
+  }
+  .modal[hidden]{display:none;}
+  .modal-card{
+    width:min(640px,100%);max-height:84vh;display:flex;flex-direction:column;
+    background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.25);overflow:hidden;
+  }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 12px;}
+  .modal-head h2{margin:0;font-size:18px;}
+  .import-row{
+    display:flex;align-items:center;gap:12px;margin:0 20px 12px;padding:12px 14px;
+    border:1.5px dashed var(--accent-line);border-radius:12px;background:#fbfdfc;
+  }
+  .import-row .txt{flex:1;min-width:0;font-size:12.5px;color:var(--muted);line-height:1.45;}
+  .import-row .txt strong{display:block;color:var(--ink);font-size:14px;}
+  .sel-list{overflow:auto;padding:0 12px 8px;}
+  .sel-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid transparent;}
+  .sel-row:hover{background:#f8f9f8;}
+  .sel-row.current{background:var(--accent-soft);border-color:var(--accent-line);}
+  .sel-main{flex:1;min-width:0;}
+  .sel-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sel-sub,.sel-meta{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .sel-acts{display:flex;align-items:center;gap:6px;flex:none;}
+  .tag{font-size:11.5px;font-weight:700;color:var(--accent-dark);padding:4px 8px;}
+  .btn-sm{padding:7px 11px;font-size:13px;border-radius:8px;}
+  .btn-danger-text{color:var(--danger);}
+  .btn-danger-text:hover{background:var(--danger-soft);border-color:#ecc9c6;}
+  .sel-empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:14px;}
+  .modal-foot{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding:14px 20px;border-top:1px solid var(--line);background:#fafaf8;
+  }
+  .modal-foot .note{font-size:12px;color:var(--muted);margin-right:auto;max-width:300px;line-height:1.45;}
+
+  #toast{
+    position:fixed;left:50%;bottom:24px;z-index:60;transform:translateX(-50%) translateY(16px);
+    background:var(--accent-dark);color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    width:max-content;max-width:min(560px,92vw);text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.err{background:#8c2f2f;}
+
+  /* ---------- tablets ---------- */
+  @media (max-width:860px){
+    .g-top,.g-top.named{grid-template-columns:1fr 1fr;}
+    .g-bottom{grid-template-columns:1fr 1fr;}
+    .f-design,.f-matname,.f-note{grid-column:1 / -1;}
+  }
+
+  /* ---------- phones ---------- */
+  @media (max-width:640px){
+    .toolbar-in{padding:8px 10px;gap:6px;}
+    .brand-mark,.app-name,.btn .long,.desk-only{display:none;}
+    .import-row{margin:0 12px 10px;}
+    .brand-name{font-size:15px;}
+    .btn{padding:0 11px;height:40px;}
+    .wrap{padding:12px 10px 70px;}
+    .card{padding:16px 12px 18px;border-radius:16px;margin-bottom:14px;}
+    .sec-head{margin-bottom:12px;}
+    .sec-sub{margin-left:44px;width:100%;margin-top:-6px;}
+    .g-project{grid-template-columns:1fr;}
+    .grid{gap:12px 10px;}
+    .g-bottom{margin-top:12px;}
+    .fld{justify-content:flex-end;}
+    .lbl{white-space:normal;font-size:13px;}
+    .fld input,.fld select{font-size:16px;min-height:48px;padding:12px;}
+    .fld .prefix input{padding-left:30px;}
+    .fld select{padding-right:34px;background-position:right 10px center;}
+    .room{border-radius:14px;border-left-width:4px;}
+    .room-head{padding:8px 6px 8px 10px;gap:8px;}
+    .room-ico{width:32px;height:32px;}
+    .room-name{font-size:16px;padding:6px 4px;}
+    .room-count{display:none;}
+    .entries{padding:10px 8px 2px;}
+    .entry-body{padding:12px 12px 14px;}
+    .add-entry{margin:0 8px 10px;width:calc(100% - 16px);height:44px;}
+    .ibtn{width:38px;height:38px;}
+    .add-room,.add-room > .btn{display:block;width:100%;}
+    .add-room > .btn{height:48px;}
+    .room-menu{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:70vh;overflow:auto;}
+    .chip{padding:10px 14px;}
+    .modal{padding:0;align-items:flex-end;}
+    .modal-card{width:100%;max-height:88vh;border-radius:18px 18px 0 0;}
+    .sel-row{flex-wrap:wrap;}
+    .sel-acts{width:100%;justify-content:flex-end;}
+  }
+
+  /* ---------- printed sheet (built when printing, hidden on screen) ---------- */
+  #printView{display:none;}
+  @media print{
+    /* Zero page margin leaves the browser no room for its own date / URL /
+       page-number lines; the frame table below puts the white space back on
+       every page. */
+    @page{size:A4;margin:0;}
+    html,body{background:#fff;}
+    .toolbar,#app,#toast,.modal{display:none !important;}
+    #printView{display:block !important;}
+  }
+
+  /* Quiet, editorial look: charcoal + muted bronze, a high-contrast serif for
+     names and a clean geometric sans for the details, hairlines instead of fills. */
+  #printView{
+    --p-ink:#1d1c1a;
+    --p-ink-2:#3f3b35;
+    --p-muted:#857e73;
+    --p-gold:#9a7a4a;
+    --p-line:#e8e2d7;
+    --p-frame:#d9d0c1;
+    --p-band:#f6f1e8;
+    font-family:"Jost","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--p-ink);
+    padding:0 15mm;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  #printView .serif{font-family:"Cormorant Garamond","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;}
+  .pf{width:100%;border-collapse:collapse;}
+  .pf > thead td{height:15mm;padding:0;}
+  .pf > tfoot td{height:23mm;padding:0;}          /* keeps text clear of the page footer */
+  .pf > tbody > tr > td{padding:0;vertical-align:top;}
+
+  /* header */
+  .p-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-bottom:14px;}
+  .p-brand{font-size:34px;font-weight:600;letter-spacing:.15em;line-height:1;white-space:nowrap;}
+  .p-doc{text-align:right;}
+  .p-doc-title{font-size:10.5px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;color:var(--p-gold);white-space:nowrap;}
+  .p-doc-sub{font-size:10.5px;letter-spacing:.05em;color:var(--p-muted);margin-top:6px;white-space:nowrap;}
+  .p-rule{border-top:1.4px solid var(--p-ink);border-bottom:.6px solid var(--p-ink);height:4px;}
+
+  /* client / architect / date */
+  .p-details{display:flex;margin:22px 0 30px;}
+  .p-details > div{flex:1;padding:0 0 0 20px;border-left:1px solid var(--p-frame);min-width:0;}
+  .p-details > div:first-child{padding-left:0;border-left:none;}
+  .p-label{font-size:9.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--p-gold);margin-bottom:7px;}
+  .p-value{font-size:22px;font-weight:600;line-height:1.15;color:var(--p-ink);}
+
+  /* Each room is one framed panel — its name on a soft band, its materials
+     below — so it reads as a complete unit, clearly apart from the next. */
+  .p-room{
+    border:1px solid var(--p-frame);border-radius:6px;overflow:hidden;
+    margin-bottom:24px;break-inside:avoid;page-break-inside:avoid;
+  }
+  .p-room-head{
+    display:flex;align-items:baseline;gap:14px;
+    padding:13px 18px 12px;background:var(--p-band);border-bottom:1.5px solid var(--p-gold);
+  }
+  .p-room-no{font-size:28px;font-weight:500;font-style:italic;color:var(--p-gold);line-height:1;min-width:30px;}
+  .p-room-name{font-size:26px;font-weight:600;line-height:1;letter-spacing:.01em;}
+  .p-room-count{margin-left:auto;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--p-muted);white-space:nowrap;}
+
+  /* Fixed widths so every room's columns line up down the page. */
+  .p-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .p-table th.c-num{width:44px;}
+  .p-table th.c-mat{width:13%;}
+  .p-table th.c-thick{width:11%;}
+  .p-table th.c-design{width:23%;}
+  .p-table th.c-qty{width:11%;}
+  .p-table th.c-rate{width:18%;}
+  .p-table th{
+    text-align:left;font-size:9px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--p-muted);padding:11px 8px 8px;border-bottom:1px solid var(--p-line);
+  }
+  .p-table td{
+    font-size:13px;line-height:1.4;color:var(--p-ink-2);padding:11px 8px;
+    border-bottom:1px solid var(--p-line);vertical-align:top;overflow-wrap:anywhere;
+  }
+  .p-table tbody tr:last-child td{border-bottom:none;}
+  .p-table tr{break-inside:avoid;page-break-inside:avoid;}
+  .p-table th.c-num,.p-table td.c-num{padding-left:18px;}
+  .p-table th:last-child,.p-table td:last-child{padding-right:18px;}
+  .p-table td.c-num{font-size:11px;letter-spacing:.04em;color:var(--p-muted);padding-top:13px;}
+  .p-table td.c-mat{font-weight:500;color:var(--p-ink);}
+  .p-table td.c-design{font-weight:600;color:var(--p-ink);letter-spacing:.03em;text-transform:uppercase;}
+  .p-table .c-qty,.p-table .c-rate{text-align:right;white-space:nowrap;}
+  .p-table td.c-rate{font-weight:500;color:var(--p-ink);}
+  .p-table small{font-size:10px;font-weight:400;color:var(--p-muted);letter-spacing:.02em;}
+
+  .p-note{margin:4px 0 0;font-size:15px;font-style:italic;color:var(--p-muted);}
+  .p-note::before{content:"";display:inline-block;width:22px;height:1px;background:var(--p-gold);vertical-align:middle;margin-right:10px;}
+
+  /* Fixed elements print on every page — a quiet running footer. */
+  .p-footer{
+    position:fixed;left:15mm;right:15mm;bottom:9mm;
+    display:flex;justify-content:space-between;gap:20px;
+    padding-top:8px;border-top:1px solid var(--p-frame);
+    font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--p-muted);
+  }
+  .p-footer span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .p-empty{padding:40px 0;color:var(--p-muted);text-align:center;}
+  /* Machine-readable copy of the selection so this PDF can be reopened and
+     edited, on any device. Invisible on paper. Its own plain font keeps it in
+     one font subset inside the PDF, which is what makes it readable back. */
+  .p-data{
+    font-family:"Courier New",Courier,monospace;font-size:1px;line-height:1px;
+    color:#fff;word-break:break-all;margin:0;padding:0;
+  }
+</style>
+</head>
+<body>
+
+<header class="toolbar">
+  <div class="toolbar-in">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">RK PATEL AND CO</div>
+        <div class="brand-sub" id="brandSub"><span class="app-name">Material Selection · </span><span id="saveState"></span></div>
+      </div>
+    </div>
+    <button class="btn" id="listBtn" title="My Selections">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      </svg>
+      <span class="long">My Selections</span><span class="count-pill" id="listCount">0</span>
+    </button>
+    <button class="btn desk-only" id="openPdfBtn" title="Open a PDF made with this tool">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6M9 15l3-3 3 3"/>
+      </svg>
+      <span class="long">Open PDF</span>
+    </button>
+    <button class="btn" id="newBtn" title="New selection">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="long">New</span>
+    </button>
+    <button class="btn btn-primary" id="printBtn" title="Generate PDF">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/>
+      </svg>
+      <span><span class="long">Generate </span>PDF</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <section class="card">
+    <div class="sec-head"><span class="badge">1</span><span class="sec-title">Details</span></div>
+    <div class="grid g-project">
+      <label class="fld"><span class="lbl">Client Name</span><input data-p="client" placeholder="e.g. Jay Patel" autocomplete="off"></label>
+      <label class="fld"><span class="lbl">Architect Name</span><input data-p="architect" placeholder="e.g. Jay Patel" autocomplete="off"></label>
+      <label class="fld"><span class="lbl">Date</span><input type="date" data-p="date"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <span class="badge">2</span><span class="sec-title">Rooms &amp; Materials</span>
+      <span class="sec-sub" id="summary"></span>
+    </div>
+    <div id="rooms"></div>
+    <div class="add-room">
+      <button class="btn btn-primary" id="addRoomBtn">+ Add Room</button>
+      <div class="room-menu" id="roomMenu" hidden>
+        <div class="menu-label">Pick a room</div>
+        <div class="chips" id="roomChips"></div>
+        <div class="menu-label">Or type a name</div>
+        <div class="custom-row">
+          <input id="customRoom" placeholder="e.g. Balcony, Utility" autocomplete="off">
+          <button class="btn btn-soft btn-sm" id="customRoomBtn">Add</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footnote">
+    Everything saves automatically on this device as you type.
+    Open <strong>My Selections</strong> to switch between clients, download a backup, or reopen a PDF
+    made with this tool on any device.
+  </p>
+</main>
+
+<div class="modal" id="listModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+    <div class="modal-head">
+      <h2 id="listTitle">My Selections</h2>
+      <button class="ibtn" id="listClose" title="Close" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="import-row">
+      <div class="txt"><strong>Open from a PDF</strong>Pick a PDF made with this tool &mdash; on this or any other device &mdash; to bring that selection here.</div>
+      <button class="btn btn-soft btn-sm" id="importPdfBtn">Open PDF</button>
+    </div>
+    <div class="sel-list" id="selList"></div>
+    <div class="modal-foot">
+      <div class="note">Saved on this device only. Download a backup now and then to keep a copy safe.</div>
+      <button class="btn btn-sm" id="backupBtn">Download backup</button>
+      <button class="btn btn-sm" id="restoreBtn">Restore backup</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
+    </div>
+  </div>
+</div>
+
+<div id="printView"></div>
+<div id="toast"></div>
+
+<script>
+const COMPANY = "RK PATEL AND CO";
+const TYPES = {
+  lam:   {label:"Laminate", thick:["0.8mm","1mm","1.25mm"], def:"1mm"},
+  ven:   {label:"Veneer",   thick:["4mm"],                  def:"4mm"},
+  louv:  {label:"Louvers",  thick:null},
+  other: {label:"Other",    thick:null, named:true}
+};
+const ROOM_PRESETS = ["Living Room","Dining","Kitchen","Master Bedroom","Bedroom 2",
+                      "Kids Room","Guest Room","Pooja Room","Study"];
+// Neighbouring rooms always get different colours so they're easy to tell apart.
+const ROOM_COLORS = ["#0e8a7d","#4b56c8","#b8700d","#bf3f66","#1a7fba","#7f49c6","#5c7d1c"];
+const KEY = "materialSelection.v1";
+const ENTRY_TEXT = ["thick","thickCustom","matName","design","rate","qty","note"];
+
+const ICON = {
+  up:   '<svg width="15" height="15" viewBox="0 0 16 16"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg width="15" height="15" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  del:  '<svg width="13" height="13" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  room: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>'
+};
+
+let S;                 // the selection being edited
+let lastType = "lam";  // a new room's first entry starts on the type used last
+let saveTimer = null;
+
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const rupees = n => "₹" + n.toLocaleString("en-IN", {maximumFractionDigits: 2});
+function today(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function prettyDate(iso){
+  if(!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}-${m}-${y}`;
+}
+function toast(msg, isErr){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = ""; }, 4200);
+}
+
+/* ===================== data ===================== */
+
+function newSelection(){
+  return {
+    id: uid(), created: Date.now(), updated: Date.now(),
+    project: {client:"", architect:"", date: today()},
+    rooms: []
+  };
+}
+function newEntry(type){
+  return {id: uid(), type, thick: TYPES[type].def || "", thickCustom:"", matName:"",
+          design:"", rate:"", qty:"", note:""};
+}
+function thicknessOf(e){
+  if(TYPES[e.type].thick) return e.thick === "Other" ? e.thickCustom.trim() : e.thick;
+  return e.thickCustom.trim();
+}
+function materialOf(e){
+  return e.type === "other" ? (e.matName.trim() || "Other") : TYPES[e.type].label;
+}
+// An entry is worth printing once it says something beyond the defaults.
+function isFilled(e){
+  return !!(e.design.trim() || e.note.trim() || e.matName.trim() || num(e.rate) > 0 || num(e.qty) > 0);
+}
+function hasContent(sel){
+  const p = sel.project;
+  return !!(p.client.trim() || p.architect.trim() || sel.rooms.length);
+}
+// Make anything read back from storage or a backup safe to edit.
+function normalise(sel){
+  sel.id = sel.id || uid();
+  sel.updated = sel.updated || Date.now();
+  const p = Object.assign({client:"", architect:"", date:""}, sel.project || {});
+  Object.keys(p).forEach(k => p[k] = String(p[k] == null ? "" : p[k]));
+  sel.project = p;
+  sel.rooms = (Array.isArray(sel.rooms) ? sel.rooms : []).map(r => ({
+    id: r.id || uid(),
+    name: String(r.name == null ? "" : r.name),
+    entries: (Array.isArray(r.entries) ? r.entries : []).map(e => {
+      const type = TYPES[e.type] ? e.type : "lam";
+      const out = newEntry(type);
+      out.id = e.id || out.id;
+      ENTRY_TEXT.forEach(k => { if(e[k] != null) out[k] = String(e[k]); });
+      return out;
+    })
+  }));
+  return sel;
+}
+
+/* ===================== saving ===================== */
+
+function readStore(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.items && typeof s.items === "object") return s;
+  }catch(e){}
+  return {current: null, items: {}};
+}
+function writeStore(store){
+  try{ localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+  catch(e){ return false; }
+}
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  const store = readStore();
+  S.updated = Date.now();
+  if(hasContent(S)) store.items[S.id] = S;
+  else delete store.items[S.id];
+  store.current = S.id;
+  const ok = writeStore(store);
+  setSaveState(!ok ? "failed" : hasContent(S) ? "saved" : "empty");
+  $("#listCount").textContent = Object.keys(store.items).length;
+}
+function changed(){
+  setSaveState("saving");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 350);
+}
+function flush(){ if(saveTimer) persist(); }
+window.addEventListener("pagehide", flush);
+window.addEventListener("beforeunload", flush);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flush(); });
+
+function setSaveState(state){
+  $("#brandSub").classList.toggle("failed", state === "failed");
+  $("#saveState").textContent = {
+    saving: "Saving…",
+    saved:  "Saved · " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}),
+    empty:  "Saves automatically",
+    failed: "Couldn't save here — download a backup"
+  }[state];
+}
+
+/* ===================== details ===================== */
+
+function fillProject(){
+  document.querySelectorAll("[data-p]").forEach(inp => { inp.value = S.project[inp.dataset.p] || ""; });
+}
+document.querySelectorAll("[data-p]").forEach(inp => {
+  inp.addEventListener("input", () => { S.project[inp.dataset.p] = inp.value; changed(); });
+});
+
+/* ===================== rooms & entries ===================== */
+
+function roomHtml(r, ri){
+  const n = r.entries.length;
+  const c = ROOM_COLORS[ri % ROOM_COLORS.length];
+  return `<div class="room" data-room="${r.id}" style="--rc:${c};--rt:${c}1c;--rb:${c}08">
+    <div class="room-head">
+      <span class="room-ico">${ICON.room}</span>
+      <input class="room-name" data-f="roomName" value="${esc(r.name)}" placeholder="Room name" aria-label="Room name" autocomplete="off">
+      <span class="room-count">${n} material${n === 1 ? "" : "s"}</span>
+      <div class="icon-btns">
+        <button class="ibtn" data-act="room-up" title="Move room up"${ri === 0 ? " disabled" : ""}>${ICON.up}</button>
+        <button class="ibtn" data-act="room-down" title="Move room down"${ri === S.rooms.length - 1 ? " disabled" : ""}>${ICON.down}</button>
+        <button class="ibtn danger" data-act="room-del" title="Delete room">${ICON.del}</button>
+      </div>
+    </div>
+    <div class="entries">
+      ${r.entries.map((e, ei) => entryHtml(r, e, ei)).join("") || '<div class="entries-empty">No materials in this room yet.</div>'}
+    </div>
+    <button class="btn add-entry" data-act="entry-add">+ Add Material</button>
+  </div>`;
+}
+
+function entryHtml(r, e, ei){
+  const T = TYPES[e.type];
+  const typeOpts = Object.keys(TYPES).map(k =>
+    `<option value="${k}"${k === e.type ? " selected" : ""}>${TYPES[k].label}</option>`).join("");
+
+  let thick;
+  if(T.thick){
+    thick = `<select data-f="thick">${T.thick.concat("Other").map(t =>
+              `<option${t === e.thick ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    if(e.thick === "Other")
+      thick += `<input class="sub-input" data-f="thickCustom" value="${esc(e.thickCustom)}" placeholder="Type thickness, e.g. 0.92mm" autocomplete="off">`;
+  } else {
+    thick = `<input data-f="thickCustom" value="${esc(e.thickCustom)}" placeholder="e.g. 12mm" autocomplete="off">`;
+  }
+
+  return `<div class="entry" data-entry="${e.id}">
+    <div class="entry-head">
+      <span class="entry-num">${ei + 1}</span>
+      <span class="entry-title">${esc(T.label)}</span>
+      <div class="icon-btns">
+        <button class="ibtn" data-act="entry-up" title="Move up"${ei === 0 ? " disabled" : ""}>${ICON.up}</button>
+        <button class="ibtn" data-act="entry-down" title="Move down"${ei === r.entries.length - 1 ? " disabled" : ""}>${ICON.down}</button>
+        <button class="ibtn danger" data-act="entry-del" title="Remove material">${ICON.del}</button>
+      </div>
+    </div>
+    <div class="entry-body">
+      <div class="grid g-top${T.named ? " named" : ""}">
+        <label class="fld"><span class="lbl">Material Type</span><select data-f="type">${typeOpts}</select></label>
+        <label class="fld"><span class="lbl">Thickness${T.thick ? "" : " <em>(Optional)</em>"}</span>${thick}</label>
+        ${T.named ? `<label class="fld f-matname"><span class="lbl">Material Name <em>(Optional)</em></span>
+          <input data-f="matName" value="${esc(e.matName)}" placeholder="e.g. Acrylic, Fluted panel" autocomplete="off"></label>` : ""}
+        <label class="fld f-design"><span class="lbl">Design Number</span>
+          <input data-f="design" value="${esc(e.design)}" placeholder="e.g. 6806 SU" autocomplete="off"></label>
+      </div>
+      <div class="grid g-bottom">
+        <label class="fld"><span class="lbl">Best Rate / Sheet (₹) <em>(Optional)</em></span>
+          <span class="prefix"><i>₹</i><input type="number" inputmode="decimal" min="0" step="0.01" data-f="rate" value="${esc(e.rate)}" placeholder="Optional"></span></label>
+        <label class="fld"><span class="lbl">Qty <em>(Optional)</em></span>
+          <input type="number" inputmode="numeric" min="1" step="1" data-f="qty" value="${esc(e.qty)}" placeholder="Sheets"></label>
+        <label class="fld f-note"><span class="lbl">Application / Note <em>(Optional)</em></span>
+          <input data-f="note" value="${esc(e.note)}" placeholder="e.g. Wardrobe shutters, TV unit" autocomplete="off"></label>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRooms(focusSel){
+  const box = $("#rooms");
+  box.innerHTML = S.rooms.length
+    ? S.rooms.map(roomHtml).join("")
+    : `<div class="empty"><div class="empty-title">No rooms yet</div>
+         Add a room below, then list the materials chosen for it.</div>`;
+  const mats = S.rooms.reduce((a, r) => a + r.entries.length, 0);
+  $("#summary").textContent = S.rooms.length
+    ? `${S.rooms.length} room${S.rooms.length === 1 ? "" : "s"} · ${mats} material${mats === 1 ? "" : "s"}`
+    : "";
+  if(focusSel){
+    const el = box.querySelector(focusSel);
+    if(el){ el.focus({preventScroll: true}); el.scrollIntoView({block: "center", behavior: "smooth"}); }
+  }
+}
+
+function locate(el){
+  const roomEl = el.closest("[data-room]");
+  const room = roomEl && S.rooms.find(r => r.id === roomEl.dataset.room);
+  const entryEl = el.closest("[data-entry]");
+  const entry = room && entryEl && room.entries.find(x => x.id === entryEl.dataset.entry);
+  return {room, entry};
+}
+function swap(arr, i, j){
+  if(j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+}
+
+const roomsBox = $("#rooms");
+
+roomsBox.addEventListener("input", ev => {
+  const el = ev.target, f = el.dataset.f;
+  if(!f || f === "type" || f === "thick") return;   // dropdowns are handled on change
+  const {room, entry} = locate(el);
+  if(!room) return;
+  if(f === "roomName") room.name = el.value;
+  else if(entry) entry[f] = f === "design" ? el.value.toUpperCase() : el.value;
+  changed();
+});
+
+roomsBox.addEventListener("change", ev => {
+  const el = ev.target, f = el.dataset.f;
+  const {entry} = locate(el);
+  if(!entry) return;
+  if(f === "type"){
+    // A new type brings its own thickness list, so start from its default.
+    entry.type = el.value;
+    entry.thick = TYPES[el.value].def || "";
+    entry.thickCustom = "";
+    entry.matName = "";
+    lastType = el.value;
+    renderRooms(`[data-entry="${entry.id}"] [data-f="type"]`);
+    changed();
+  } else if(f === "thick"){
+    entry.thick = el.value;
+    if(el.value !== "Other") entry.thickCustom = "";
+    renderRooms(`[data-entry="${entry.id}"] [data-f="${el.value === "Other" ? "thickCustom" : "thick"}"]`);
+    changed();
+  }
+});
+
+roomsBox.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]");
+  if(!b || b.disabled) return;
+  ev.preventDefault();
+  const {room, entry} = locate(b);
+  if(!room) return;
+  const ri = S.rooms.indexOf(room);
+  const ei = entry ? room.entries.indexOf(entry) : -1;
+
+  switch(b.dataset.act){
+    case "room-up":   swap(S.rooms, ri, ri - 1); renderRooms(); break;
+    case "room-down": swap(S.rooms, ri, ri + 1); renderRooms(); break;
+    case "room-del": {
+      const n = room.entries.length;
+      if(!confirm(`Delete "${room.name.trim() || "this room"}"${n ? ` and its ${n} material${n === 1 ? "" : "s"}` : ""}?`)) return;
+      S.rooms.splice(ri, 1);
+      renderRooms();
+      break;
+    }
+    case "entry-add": {
+      // Same material type as the entry above it, so a run of laminate stays laminate.
+      const prev = room.entries[room.entries.length - 1];
+      const e = newEntry(prev ? prev.type : lastType);
+      lastType = e.type;
+      room.entries.push(e);
+      renderRooms(`[data-entry="${e.id}"] [data-f="design"]`);
+      break;
+    }
+    case "entry-up":   swap(room.entries, ei, ei - 1); renderRooms(); break;
+    case "entry-down": swap(room.entries, ei, ei + 1); renderRooms(); break;
+    case "entry-del":
+      if(isFilled(entry) && !confirm("Remove this material?")) return;
+      room.entries.splice(ei, 1);
+      renderRooms();
+      break;
+  }
+  changed();
+});
+
+/* ---------- add room menu ---------- */
+
+$("#roomChips").innerHTML = ROOM_PRESETS.map(n =>
+  `<button class="chip" data-preset="${esc(n)}">${esc(n)}</button>`).join("");
+
+function addRoom(name){
+  name = String(name || "").trim();
+  if(!name) return;
+  const room = {id: uid(), name, entries: [newEntry(lastType)]};
+  S.rooms.push(room);
+  closeMenu();
+  renderRooms(`[data-room="${room.id}"] [data-f="design"]`);
+  changed();
+}
+function closeMenu(){ $("#roomMenu").hidden = true; }
+$("#addRoomBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  const m = $("#roomMenu");
+  m.hidden = !m.hidden;
+  if(!m.hidden){ $("#customRoom").value = ""; }
+});
+$("#roomChips").addEventListener("click", ev => {
+  const c = ev.target.closest("[data-preset]");
+  if(c) addRoom(c.dataset.preset);
+});
+$("#customRoomBtn").addEventListener("click", () => addRoom($("#customRoom").value));
+$("#customRoom").addEventListener("keydown", ev => {
+  if(ev.key === "Enter"){ ev.preventDefault(); addRoom(ev.target.value); }
+  if(ev.key === "Escape") closeMenu();
+});
+document.addEventListener("click", ev => { if(!ev.target.closest(".add-room")) closeMenu(); });
+
+/* ===================== my selections ===================== */
+
+function openSelection(sel){
+  S = normalise(sel);
+  const lastEntry = S.rooms.flatMap(r => r.entries).slice(-1)[0];
+  lastType = lastEntry ? lastEntry.type : "lam";
+  fillProject();
+  renderRooms();
+}
+
+function relTime(t){
+  const s = Math.round((Date.now() - t) / 1000);
+  if(s < 60) return "just now";
+  if(s < 3600) return Math.round(s / 60) + " min ago";
+  if(s < 86400) return Math.round(s / 3600) + " hr ago";
+  return new Date(t).toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
+}
+
+function renderList(){
+  flush();
+  const store = readStore();
+  const items = Object.values(store.items).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  $("#listCount").textContent = items.length;
+  if(!items.length){
+    $("#selList").innerHTML = `<div class="sel-empty">No saved selections yet.<br>
+      Everything you type is saved here automatically.</div>`;
+    return;
+  }
+  $("#selList").innerHTML = items.map(sel => {
+    const p = sel.project || {};
+    const client = (p.client || "").trim(), arch = (p.architect || "").trim();
+    const rooms = (sel.rooms || []).length;
+    const mats = (sel.rooms || []).reduce((a, r) => a + (r.entries || []).length, 0);
+    const title = client || (arch ? "Architect: " + arch : "Untitled selection");
+    const sub = [client && arch ? "Architect: " + arch : "", prettyDate(p.date)].filter(Boolean).join(" · ");
+    const isCur = sel.id === S.id;
+    return `<div class="sel-row${isCur ? " current" : ""}" data-sel="${esc(sel.id)}">
+      <div class="sel-main">
+        <div class="sel-title">${esc(title)}</div>
+        ${sub ? `<div class="sel-sub">${esc(sub)}</div>` : ""}
+        <div class="sel-meta">${rooms} room${rooms === 1 ? "" : "s"} · ${mats} material${mats === 1 ? "" : "s"} · edited ${relTime(sel.updated || 0)}</div>
+      </div>
+      <div class="sel-acts">
+        ${isCur ? '<span class="tag">Open now</span>' : '<button class="btn btn-sm" data-open>Open</button>'}
+        <button class="btn btn-sm btn-danger-text" data-del>Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function selName(sel){
+  const p = sel.project || {};
+  return (p.client || "").trim() || (p.architect || "").trim() || "";
+}
+
+$("#listBtn").addEventListener("click", () => { renderList(); $("#listModal").hidden = false; });
+$("#listClose").addEventListener("click", () => { $("#listModal").hidden = true; });
+$("#listModal").addEventListener("click", ev => { if(ev.target.id === "listModal") $("#listModal").hidden = true; });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("#listModal").hidden = true; });
+
+$("#selList").addEventListener("click", ev => {
+  const row = ev.target.closest("[data-sel]");
+  if(!row) return;
+  const store = readStore();
+  const sel = store.items[row.dataset.sel];
+  if(!sel) return;
+  if(ev.target.closest("[data-open]")){
+    flush();
+    openSelection(sel);
+    persist();
+    $("#listModal").hidden = true;
+    toast("Opened " + (selName(sel) || "selection") + ".");
+  } else if(ev.target.closest("[data-del]")){
+    if(!confirm(`Delete the selection for ${selName(sel) || "this selection"}? This can't be undone.`)) return;
+    delete store.items[sel.id];
+    writeStore(store);
+    if(sel.id === S.id) startNew(true);
+    renderList();
+  }
+});
+
+function startNew(quiet){
+  flush();
+  openSelection(newSelection());
+  persist();
+  window.scrollTo({top: 0, behavior: "smooth"});
+  if(!quiet) toast("New selection started. The previous one is in My Selections.");
+}
+$("#newBtn").addEventListener("click", () => startNew(!hasContent(S)));
+
+/* ---------- backup ---------- */
+
+$("#backupBtn").addEventListener("click", () => {
+  flush();
+  const store = readStore();
+  const data = {app: "material-selection", version: 2, exported: new Date().toISOString(), items: store.items};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"}));
+  a.download = `material-selections-backup-${today()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`Backup downloaded (${Object.keys(store.items).length} selections).`);
+});
+$("#restoreBtn").addEventListener("click", () => $("#restoreFile").click());
+$("#restoreFile").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  ev.target.value = "";
+  if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if(!data || data.app !== "material-selection" || typeof data.items !== "object")
+      throw new Error("that file isn't a Material Selection backup");
+    flush();
+    const store = readStore();
+    let added = 0, updated = 0;
+    Object.values(data.items).forEach(raw => {
+      if(!raw || typeof raw !== "object") return;
+      const sel = normalise(raw);
+      const have = store.items[sel.id];
+      if(!have){ store.items[sel.id] = sel; added++; }
+      else if((sel.updated || 0) > (have.updated || 0)){ store.items[sel.id] = sel; updated++; }
+    });
+    if(!writeStore(store)) throw new Error("this browser wouldn't save it");
+    if(store.items[S.id] && store.items[S.id] !== S && updated) openSelection(store.items[S.id]);
+    renderList();
+    toast(`Backup restored: ${added} added, ${updated} updated.`);
+  }catch(err){
+    toast("Couldn't restore: " + err.message + ".", true);
+  }
+});
+
+/* ===================== reopen a PDF made by this tool ===================== */
+
+const PDF_MARK = "@@MSEL1@@";
+const PDF_END  = "@@MSELEND@@";
+
+function utf8ToB64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64ToUtf8(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function asLatin1(bytes){
+  let s = "";
+  for(let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return s;
+}
+
+async function inflateBytes(bytes){
+  // The line break before "endstream" trips the strict decompressor, so trim it,
+  // and keep whatever inflated cleanly if it still complains about trailing bytes.
+  let end = bytes.length;
+  while(end > 0 && (bytes[end - 1] === 10 || bytes[end - 1] === 13 || bytes[end - 1] === 32)) end--;
+  const data = bytes.subarray(0, end);
+  for(const fmt of ["deflate", "deflate-raw"]){
+    const parts = []; let total = 0;
+    try{
+      const ds = new DecompressionStream(fmt);
+      const w = ds.writable.getWriter();
+      w.write(data).then(() => w.close()).catch(() => {});
+      const rd = ds.readable.getReader();
+      for(;;){
+        const {done, value} = await rd.read();
+        if(done) break;
+        parts.push(value); total += value.length;
+      }
+    }catch(e){}
+    if(total){
+      const out = new Uint8Array(total); let o = 0;
+      parts.forEach(p => { out.set(p, o); o += p.length; });
+      return out;
+    }
+  }
+  return null;
+}
+
+async function pdfStreamTexts(bytes){
+  const L = asLatin1(bytes), out = [];
+  let idx = 0;
+  for(;;){
+    const s = L.indexOf("stream", idx);
+    if(s < 0) break;
+    let ds = s + 6;
+    if(L[ds] === "\r") ds++;
+    if(L[ds] === "\n") ds++;
+    const e = L.indexOf("endstream", ds);
+    if(e < 0) break;
+    const slice = bytes.subarray(ds, e);
+    if(slice.length > 10 && slice[0] === 0x78){
+      const inf = await inflateBytes(slice);
+      if(inf) out.push(asLatin1(inf));
+    }
+    idx = e + 9;
+  }
+  return out;
+}
+
+// Text in a PDF is stored as font glyph codes; each font's ToUnicode table turns
+// them back into letters. Codes are 1 or 2 bytes depending on the font.
+function parseToUnicode(t){
+  const map = new Map();
+  const cs = t.match(/begincodespacerange\s*<([0-9A-Fa-f]+)>/);
+  const width = cs ? cs[1].length : 4;
+  const hx = h => parseInt(h, 16);
+  const uni = h => { let s = ""; for(let i = 0; i < h.length; i += 4) s += String.fromCharCode(hx(h.substr(i, 4))); return s; };
+  let m;
+  (t.match(/beginbfchar[\s\S]*?endbfchar/g) || []).forEach(b => {
+    const re = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    while((m = re.exec(b))) map.set(hx(m[1]), uni(m[2]));
+  });
+  (t.match(/beginbfrange[\s\S]*?endbfrange/g) || []).forEach(b => {
+    const re = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^\]]*)\])/g;
+    while((m = re.exec(b))){
+      const lo = hx(m[1]), hi = hx(m[2]);
+      if(m[3] != null){
+        const dst = hx(m[3]);
+        for(let c = lo; c <= hi && c - lo < 65536; c++) map.set(c, String.fromCharCode(dst + c - lo));
+      } else {
+        const list = m[4].match(/<([0-9A-Fa-f]+)>/g) || [];
+        list.forEach((d, i) => map.set(lo + i, uni(d.slice(1, -1))));
+      }
+    }
+  });
+  return {width, map};
+}
+
+function decodeAll(content, {width, map}){
+  let out = "";
+  const re = /<([0-9A-Fa-f\s]+)>/g;
+  let m;
+  while((m = re.exec(content))){
+    const h = m[1].replace(/\s+/g, "");
+    if(h.length % width) continue;
+    for(let i = 0; i < h.length; i += width){
+      const c = parseInt(h.substr(i, width), 16);
+      if(map.has(c)) out += map.get(c);
+    }
+  }
+  return out;
+}
+
+async function readSelectionFromPdf(file){
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if(asLatin1(bytes.subarray(0, 5)) !== "%PDF-") throw new Error("not-pdf");
+  const streams  = await pdfStreamTexts(bytes);
+  const tables   = streams.filter(s => s.includes("begincmap")).map(parseToUnicode);
+  const contents = streams.filter(s => (s.includes(" Tj") || s.includes(" TJ")) && !s.includes("begincmap")).join("\n");
+  const rx = new RegExp(PDF_MARK + "([A-Za-z0-9+/=\\s]*?)" + PDF_END);
+  // The hidden copy sits in a font of its own, so exactly one table reads it cleanly.
+  for(const t of tables){
+    const hit = decodeAll(contents, t).match(rx);
+    if(hit){
+      const data = JSON.parse(b64ToUtf8(hit[1].replace(/\s+/g, "")));
+      if(data && Array.isArray(data.rooms) && data.project) return data;
+    }
+  }
+  return null;
+}
+
+async function importPdf(file){
+  if(!file) return;
+  try{
+    toast("Reading " + file.name + " …");
+    const raw = await readSelectionFromPdf(file);
+    if(!raw){
+      toast("No selection found inside this PDF. Only PDFs made with this tool (after this update) can be reopened.", true);
+      return;
+    }
+    flush();
+    const incoming = normalise(raw);
+    const store = readStore();
+    const have = store.items[incoming.id];
+    // Same selection already here (e.g. reopening on the device it was made on):
+    // keep whichever copy was edited last, so newer work is never overwritten.
+    const keepLocal = have && (have.updated || 0) > (incoming.updated || 0);
+    const sel = keepLocal ? have : incoming;
+    if(!keepLocal){ store.items[sel.id] = sel; writeStore(store); }
+    openSelection(sel);
+    persist();
+    $("#listModal").hidden = true;
+    window.scrollTo({top: 0, behavior: "smooth"});
+    const rooms = sel.rooms.length, mats = sel.rooms.reduce((a, r) => a + r.entries.length, 0);
+    toast(keepLocal
+      ? "This selection is already here with newer changes — opened that copy."
+      : `Opened ${selName(sel) || "the selection"} from the PDF — ${rooms} room${rooms === 1 ? "" : "s"}, ${mats} material${mats === 1 ? "" : "s"}.`);
+  }catch(err){
+    toast(err.message === "not-pdf" ? "That file isn't a PDF." : "Couldn't read that PDF: " + err.message, true);
+  }
+}
+
+$("#openPdfBtn").addEventListener("click", () => $("#pdfFile").click());
+$("#importPdfBtn").addEventListener("click", () => $("#pdfFile").click());
+$("#pdfFile").addEventListener("change", ev => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  importPdf(f);
+});
+
+/* ===================== printed sheet ===================== */
+
+function buildPrint(){
+  const p = S.project;
+  const pv = $("#printView");
+  const rooms = S.rooms
+    .map(r => ({name: r.name.trim() || "Room", entries: r.entries.filter(isFilled)}))
+    .filter(r => r.entries.length);
+  if(!rooms.length){
+    pv.innerHTML = '<div class="p-empty">Nothing to print yet.</div>';
+    return false;
+  }
+
+  // A column only appears if at least one material on the sheet uses it.
+  const all = rooms.flatMap(r => r.entries);
+  const show = {
+    thick:  all.some(e => thicknessOf(e)),
+    design: all.some(e => e.design.trim()),
+    note:   all.some(e => e.note.trim()),
+    qty:    all.some(e => num(e.qty) > 0),
+    rate:   all.some(e => num(e.rate) > 0)
+  };
+  const cols = [["", "c-num"], ["Material", "c-mat"]];
+  if(show.thick)  cols.push(["Thickness", "c-thick"]);
+  if(show.design) cols.push(["Design No.", "c-design"]);
+  if(show.note)   cols.push(["Application", "c-note"]);
+  if(show.qty)    cols.push(["Qty", "c-qty"]);
+  if(show.rate)   cols.push(["Best Rate", "c-rate"]);
+  const head = `<thead><tr>${cols.map(([t, c]) => `<th class="${c}">${t}</th>`).join("")}</tr></thead>`;
+  const two = n => String(n).padStart(2, "0");
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  let h = `<header class="p-head">
+      <div class="p-brand serif">${esc(COMPANY)}</div>
+      <div class="p-doc">
+        <div class="p-doc-title">Material Selection</div>
+        <div class="p-doc-sub">${plural(rooms.length, "room")} &nbsp;·&nbsp; ${plural(all.length, "material")}</div>
+      </div>
+    </header>
+    <div class="p-rule"></div>`;
+
+  const details = [];
+  if(p.client.trim())    details.push(["Client", esc(p.client.trim())]);
+  if(p.architect.trim()) details.push(["Architect", esc(p.architect.trim())]);
+  if(p.date)             details.push(["Date", longDate(p.date)]);
+  if(details.length)
+    h += `<div class="p-details">${details.map(([k, v]) =>
+           `<div><div class="p-label">${k}</div><div class="p-value serif">${v}</div></div>`).join("")}</div>`;
+  else
+    h += `<div style="height:26px"></div>`;
+
+  rooms.forEach((r, ri) => {
+    h += `<section class="p-room">
+      <div class="p-room-head">
+        <span class="p-room-no serif">${two(ri + 1)}</span>
+        <span class="p-room-name serif">${esc(r.name)}</span>
+        <span class="p-room-count">${plural(r.entries.length, "material")}</span>
+      </div>
+      <table class="p-table">${head}<tbody>`;
+    r.entries.forEach((e, i) => {
+      const q = num(e.qty), rate = num(e.rate);
+      h += `<tr><td class="c-num">${two(i + 1)}</td><td class="c-mat">${esc(materialOf(e))}</td>`;
+      if(show.thick)  h += `<td class="c-thick">${esc(thicknessOf(e))}</td>`;
+      if(show.design) h += `<td class="c-design">${esc(e.design.trim())}</td>`;
+      if(show.note)   h += `<td class="c-note">${esc(e.note.trim())}</td>`;
+      if(show.qty)    h += `<td class="c-qty">${q > 0 ? `${q} <small>${q === 1 ? "sheet" : "sheets"}</small>` : ""}</td>`;
+      if(show.rate)   h += `<td class="c-rate">${rate > 0 ? `${rupees(rate)} <small>/ sheet</small>` : ""}</td>`;
+      h += `</tr>`;
+    });
+    h += `</tbody></table></section>`;
+  });
+
+  if(show.rate) h += `<p class="p-note serif">Rates are subject to change without prior notice.</p>`;
+
+  // Hidden copy of the whole selection, read back by "Open PDF".
+  h += `<div class="p-data">${PDF_MARK}${utf8ToB64(JSON.stringify(S))}${PDF_END}</div>`;
+
+  const footRight = ["Material Selection", p.client.trim()].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
+  pv.innerHTML = `<table class="pf"><thead><tr><td></td></tr></thead>
+    <tbody><tr><td>${h}</td></tr></tbody><tfoot><tr><td></td></tr></tfoot></table>
+    <div class="p-footer"><span>${esc(COMPANY)}</span><span>${footRight}</span></div>`;
+  return true;
+}
+
+function longDate(iso){
+  const [y, m, d] = iso.split("-").map(Number);
+  if(!y || !m || !d) return esc(iso);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
+}
+
+// The sheet's typefaces are only used while printing, so the browser wouldn't
+// fetch them on its own; ask for them up front and wait for them before printing.
+const PRINT_FONTS = ['600 29px "Cormorant Garamond"', '500 23px "Cormorant Garamond"',
+                     'italic 500 23px "Cormorant Garamond"', '400 10px "Jost"', '500 10px "Jost"', '600 10px "Jost"'];
+function loadPrintFonts(){
+  if(!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all(PRINT_FONTS.map(f => document.fonts.load(f).catch(() => null)));
+}
+
+$("#printBtn").addEventListener("click", async () => {
+  flush();
+  if(!buildPrint()){
+    toast("Add at least one material with a design number or note first.", true);
+    return;
+  }
+  // Offline, the fonts never arrive — give up after a moment and print with the fallbacks.
+  await Promise.race([loadPrintFonts(), new Promise(r => setTimeout(r, 2500))]);
+  // The browser offers the page title as the PDF file name.
+  const original = document.title;
+  document.title = ["Material Selection", S.project.client.trim(), S.project.architect.trim()]
+                     .filter(Boolean).join(" - ");
+  window.print();
+  setTimeout(() => { document.title = original; }, 1000);
+});
+window.addEventListener("beforeprint", buildPrint);
+
+/* ===================== start ===================== */
+
+(function init(){
+  const store = readStore();
+  const cur = store.current && store.items[store.current];
+  openSelection(cur || newSelection());
+  $("#listCount").textContent = Object.keys(store.items).length;
+  setSaveState(hasContent(S) ? "saved" : "empty");
+  loadPrintFonts();
+})();
+
+// Offline support once the app is opened from its web address (not when the
+// file is double-clicked, where browsers don't allow it).
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Material Selection — RK Patel and Co",
+  "short_name": "RK Selection",
+  "description": "Room-by-room material selection sheets for clients.",
+  "id": "./material-selection.html",
+  "start_url": "./material-selection.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f0",
+  "theme_color": "#0e8a7d",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
